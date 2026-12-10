@@ -2,7 +2,7 @@
 
 Interactive model of the shadow cast by a one-meter vertical pole in Mountain View, California, on November 8 and November 22, 2026.
 
-**Charlie Englund · ASTR 15L · De Anza College · Fall 2026**
+**ASTR 15L · Fall 2026**
 
 The page is a static site. Open it through a local web server, or publish the repository with GitHub Pages. The Sun positions on the page are Stellarium readings stored in `stellarium-data.csv`. The shadow lengths and the findings are calculated in the browser from those readings.
 
