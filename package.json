@@ -1,0 +1,6 @@
+{
+  "name": "astrolab-solar-shadow-model",
+  "private": true,
+  "type": "module",
+  "description": "Interactive model of solar motion and shadow length for ASTR 15L."
+}

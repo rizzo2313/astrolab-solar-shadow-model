@@ -1,0 +1,149 @@
+// Mountain View solar readings for November 8 and November 22, 2026.
+//
+// Every altitude and azimuth is read from Stellarium with
+// core.getObjectInfo("Sun"). This script does not compute the Sun itself.
+//
+// API used, from the Stellarium 26.0 scripting reference
+// (https://stellarium.org/doc/26.0/classStelMainScriptAPI.html):
+//   core.setTimeRate(0)              pause the simulation clock
+//   core.setObserverLocation(...)    longitude east-positive, latitude north-positive
+//   core.setTimezone(name, 1)        display zone only; instants are still set in UTC
+//   core.setDate(iso, "utc", false)  absolute time, interpreted as UTC
+//   core.wait(seconds)               let Stellarium update before the next read
+//   core.getDate("utc")              confirm the simulation clock moved
+//   core.getObjectInfo("Sun")        "altitude" and "azimuth" are apparent angles
+//   core.resetOutput()
+//   core.output(line)
+//   core.saveOutputAs(filename)      writes beside output.txt
+//
+// "altitude" is the apparent altitude in decimal degrees, refraction included.
+// "azimuth" is the apparent azimuth in decimal degrees. With Stellarium's
+// north-referenced setting, 0 is north and 90 is east. The script turns off
+// "azimuth from south" when that property is available, so the returned
+// number is already the compass bearing.
+
+core.setTimeRate(0);
+
+core.setObserverLocation(-122.0839, 37.3861, 0, 0, "Mountain View, California", "Earth");
+core.wait(0.3);
+
+var zoneNames = core.getAllTimezoneNames();
+var zone = "UTC";
+var zoneIndex;
+for (zoneIndex = 0; zoneIndex < zoneNames.length; zoneIndex += 1) {
+  if (zoneNames[zoneIndex] === "Etc/GMT+8") {
+    zone = "Etc/GMT+8";
+    break;
+  }
+}
+core.setTimezone(zone, 1);
+
+var properties = core.getPropertyList();
+var propertyIndex;
+for (propertyIndex = 0; propertyIndex < properties.length; propertyIndex += 1) {
+  if (properties[propertyIndex].indexOf("AzimuthFromSouth") >= 0) {
+    core.setStelProperty(properties[propertyIndex], false);
+  }
+}
+
+function pad2(value) {
+  var number = Math.floor(value);
+  return (number < 10 ? "0" : "") + number;
+}
+
+function scheduleMinutes() {
+  var seen = {};
+  var minutes = [];
+  function add(minute) {
+    if (!seen[minute]) {
+      seen[minute] = true;
+      minutes.push(minute);
+    }
+  }
+  var minute;
+  for (minute = 10 * 60; minute <= 14 * 60; minute += 30) add(minute);
+  for (minute = 11 * 60 + 40; minute <= 12 * 60 + 10; minute += 1) add(minute);
+  minutes.sort(function (a, b) { return a - b; });
+  return minutes;
+}
+
+// Pacific Standard Time is eight hours behind UTC. The clock time written
+// to the file stays in PST. The instant sent to Stellarium is the UTC equivalent.
+function utcStamp(year, month, day, pstMinutes) {
+  var total = pstMinutes + 8 * 60;
+  var utcDay = day;
+  if (total >= 24 * 60) {
+    total -= 24 * 60;
+    utcDay += 1;
+  }
+  return year + "-" + pad2(month) + "-" + pad2(utcDay)
+    + "T" + pad2(Math.floor(total / 60)) + ":" + pad2(total % 60) + ":00";
+}
+
+function clockText(pstMinutes) {
+  return pad2(Math.floor(pstMinutes / 60)) + ":" + pad2(pstMinutes % 60);
+}
+
+function fixed6(value) {
+  var negative = value < 0;
+  var scaled = Math.round(Math.abs(value) * 1000000);
+  var whole = Math.floor(scaled / 1000000);
+  var fraction = scaled % 1000000;
+  var fractionText = "" + fraction;
+  while (fractionText.length < 6) fractionText = "0" + fractionText;
+  return (negative ? "-" : "") + whole + "." + fractionText;
+}
+
+function wrap360(degrees) {
+  var wrapped = degrees % 360;
+  if (wrapped < 0) wrapped += 360;
+  return wrapped;
+}
+
+function readSun(utc) {
+  var beforeDate = core.getDate("utc");
+  var beforeAltitude = core.getObjectInfo("Sun")["altitude"];
+  core.setDate(utc, "utc", false);
+  var info = core.getObjectInfo("Sun");
+  var attempt;
+  for (attempt = 0; attempt < 300; attempt += 1) {
+    core.wait(0.05);
+    var now = core.getDate("utc");
+    info = core.getObjectInfo("Sun");
+    var dateReady = now.indexOf(utc) === 0;
+    var positionReady = info["altitude"] !== beforeAltitude || beforeDate.indexOf(utc) === 0;
+    if (dateReady && positionReady) return info;
+  }
+  core.debug("Stellarium did not finish updating before " + utc + ". The last Sun position is still the one recorded.");
+  return info;
+}
+
+var minutes = scheduleMinutes();
+if (minutes.length !== 39) {
+  core.debug("The schedule produced " + minutes.length + " times instead of 39. Nothing was saved.");
+} else {
+  var dates = [
+    { year: 2026, month: 11, day: 8 },
+    { year: 2026, month: 11, day: 22 }
+  ];
+  core.resetOutput();
+  core.output("date,time,altitude_deg,azimuth_deg");
+  var dateIndex;
+  var minuteIndex;
+  var rows = 0;
+  for (dateIndex = 0; dateIndex < dates.length; dateIndex += 1) {
+    var date = dates[dateIndex];
+    var iso = date.year + "-" + pad2(date.month) + "-" + pad2(date.day);
+    for (minuteIndex = 0; minuteIndex < minutes.length; minuteIndex += 1) {
+      var pstMinutes = minutes[minuteIndex];
+      var utc = utcStamp(date.year, date.month, date.day, pstMinutes);
+      var sun = readSun(utc);
+      var altitude = sun["altitude"];
+      var azimuth = wrap360(sun["azimuth"]);
+      core.output(iso + "," + clockText(pstMinutes) + "," + fixed6(altitude) + "," + fixed6(azimuth));
+      rows += 1;
+    }
+  }
+  core.saveOutputAs("stellarium-data.csv");
+  core.debug("Saved " + rows + " Stellarium Sun readings to stellarium-data.csv beside output.txt.");
+}

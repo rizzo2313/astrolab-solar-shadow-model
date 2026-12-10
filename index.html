@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solar Motion &amp; Shadows</title>
+  <meta name="description" content="How the Sun’s position changes the shadow of a one-meter pole in Mountain View on November 8 and November 22, 2026.">
+  <meta name="theme-color" content="#0c1017">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%230c1017' width='32' height='32'/%3E%3Ccircle cx='23' cy='9' r='3.5' fill='%23e0a84a'/%3E%3Cpath d='M11 7v16M11 23h8' stroke='%23f4f2ec' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="title-block">
+      <h1>Solar Motion &amp; Shadows</h1>
+      <p class="byline">Charlie Englund · ASTR 15L · De Anza College</p>
+      <p class="question">How does the Sun’s position affect a pole’s shadow, and does the shortest shadow occur exactly at noon?</p>
+      <p class="place">Mountain View, California · November 2026</p>
+    </div>
+    <div class="top-actions">
+      <p class="source-pill is-stellarium" id="source-pill">Stellarium data</p>
+      <button type="button" class="text-button" id="download-csv">Download CSV</button>
+    </div>
+  </header>
+
+  <main>
+    <noscript class="noscript">
+      <p>This simulation needs JavaScript. The solar calculation and the 3D view run in the browser.</p>
+    </noscript>
+
+    <section class="stage" aria-label="Simulation">
+      <div class="stage-frame">
+        <div id="viewport">
+          <p id="viewport-note" class="viewport-note" hidden></p>
+          <div class="view-tools">
+            <div class="segmented" role="group" aria-label="Camera">
+              <button type="button" id="cam-perspective" aria-pressed="true">Perspective</button>
+              <button type="button" id="cam-overhead" aria-pressed="false">Overhead</button>
+            </div>
+            <button type="button" class="icon-button" id="cam-reset" aria-label="Reset camera">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8a5.2 5.2 0 1 1-1.5-3.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12.2 2.4v2.6H9.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <aside class="readout" id="readout" aria-live="off"></aside>
+      </div>
+
+      <div class="transport">
+        <div class="segmented" id="view-toggle" role="group" aria-label="Date">
+          <button type="button" data-view="nov8" aria-pressed="true">November 8</button>
+          <button type="button" data-view="nov22" aria-pressed="false">November 22</button>
+          <button type="button" data-view="compare" aria-pressed="false">Compare</button>
+        </div>
+        <div class="transport-row">
+          <button type="button" class="icon-button" id="play-toggle" aria-label="Play">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path id="play-icon" fill="currentColor" d="M5.2 3.4v9.2L13 8 5.2 3.4z"/></svg>
+          </button>
+          <div class="scrub">
+            <span>10:00 AM</span>
+            <input id="scrub" type="range" min="600" max="840" step="0.01" value="720" aria-label="Simulation time">
+            <span>2:00 PM</span>
+          </div>
+          <div id="jump-slots"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="graphs">
+      <div class="chart-toolbar">
+        <h2>Shadow length</h2>
+        <div class="segmented" id="range-toggle" role="group" aria-label="Graph range">
+          <button type="button" data-range="day" aria-pressed="true">Full day</button>
+          <button type="button" data-range="noon" aria-pressed="false">Around noon</button>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="chart-main"></canvas>
+        <div id="cursor-main" class="chart-cursor" hidden></div>
+        <p id="chart-empty" class="chart-empty" hidden>No shadow lengths to plot for this data source.</p>
+      </div>
+    </section>
+
+    <section class="section" id="findings">
+      <h2>Findings</h2>
+      <div class="table-scroll" id="results-table"></div>
+      <p class="conclusion" id="conclusion"></p>
+    </section>
+
+    <section class="section method">
+      <details id="methodology">
+        <summary>How the model works</summary>
+        <div class="method-body">
+          <p>I originally planned to measure shadows outside, but the weather made it difficult to get consistent measurements. Instead, I used Stellarium to track the Sun's position in Mountain View on November 8 and November 22, two weeks apart.</p>
+          <p>I used a script to record the Sun's altitude and direction every 30 minutes from 10 a.m. to 2 p.m. I was particularly interested in whether the shortest shadow actually occurred at noon, so I also collected readings every minute between 11:40 a.m. and 12:10 p.m.</p>
+          <p>I then used these measurements to model the shadow of a one-meter pole on flat ground. Since the pole and its shadow form a right triangle, I could calculate the shadow's length using basic trigonometry and determine its direction from the Sun's position.</p>
+          <figure class="diagram">
+            <svg viewBox="0 0 480 210" role="img" aria-labelledby="diagram-title diagram-desc">
+              <title id="diagram-title">Right triangle formed by the pole, its shadow, and a ray of sunlight</title>
+              <desc id="diagram-desc">A vertical pole of height H stands at the right end of a horizontal shadow of length L. A ray from the shadow tip to the top of the pole meets the ground at angle alpha.</desc>
+              <line x1="36" y1="168" x2="444" y2="168" stroke="#8d97a6" stroke-width="1.2"/>
+              <line x1="332" y1="168" x2="332" y2="58" stroke="#e0a84a" stroke-width="2.2"/>
+              <line x1="156" y1="168" x2="368" y2="34" stroke="#f4f2ec" stroke-width="1.2"/>
+              <circle cx="374" cy="29" r="8" fill="#e0a84a"/>
+              <path d="M320 168 V156 H332" fill="none" stroke="#d5d0c6" stroke-width="1.2"/>
+              <path d="M190 168 A34 34 0 0 0 184 148" fill="none" stroke="#e0a84a" stroke-width="1.4"/>
+              <text x="168" y="156" fill="#e0a84a" font-family="Inter, sans-serif" font-size="14">α</text>
+              <text x="214" y="190" fill="#c5ccd4" font-family="Inter, sans-serif" font-size="14">L</text>
+              <text x="344" y="118" fill="#e0a84a" font-family="Inter, sans-serif" font-size="14">H = 1 m</text>
+            </svg>
+          </figure>
+          <p class="formula">Shadow length = pole height / tan(solar altitude)</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Charlie Englund · ASTR 15L · De Anza College</p>
+  </footer>
+
+  <script src="vendor/chart.umd.min.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.min.js"
+    }
+  }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
